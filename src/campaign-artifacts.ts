@@ -2,26 +2,35 @@ import { gzipSync } from "fflate";
 
 const encode = (text: string) => new TextEncoder().encode(text);
 
-export function sealedArchive(name: string, contents: string) {
-  const data = encode(contents);
-  const header = new Uint8Array(512);
-  const field = (at: number, value: string) => header.set(encode(value), at);
-  field(0, name);
-  field(100, "0000644\0");
-  field(108, "0000000\0");
-  field(116, "0000000\0");
-  field(124, data.length.toString(8).padStart(11, "0") + "\0");
-  field(136, "00000000000\0");
-  field(148, "        ");
-  field(156, "0");
-  field(257, "ustar\0" + "00");
-  const checksum = header.reduce((sum, byte) => sum + byte, 0);
-  field(148, checksum.toString(8).padStart(6, "0") + "\0 ");
+export function packTar(files: Record<string, string | Uint8Array>) {
+  const blocks = (size: number) => 512 + Math.ceil(size / 512) * 512;
+  const entries = Object.entries(files).map(([name, contents]) =>
+    [encode(name), typeof contents === "string" ? encode(contents) : contents] as const);
+  const tar = new Uint8Array(entries.reduce((bytes, [, data]) => bytes + blocks(data.length), 1024));
+  let offset = 0;
+  for (const [name, data] of entries) {
+    if (name.length > 100) throw Error("File path exceeds the tar name field.");
+    const header = tar.subarray(offset, offset + 512);
+    const field = (at: number, value: string) => header.set(encode(value), at);
+    header.set(name);
+    field(100, "0000644\0");
+    field(108, "0000000\0");
+    field(116, "0000000\0");
+    field(124, data.length.toString(8).padStart(11, "0") + "\0");
+    field(136, "00000000000\0");
+    field(148, "        ");
+    field(156, "0");
+    field(257, "ustar\0" + "00");
+    const checksum = header.reduce((sum, byte) => sum + byte, 0);
+    field(148, checksum.toString(8).padStart(6, "0") + "\0 ");
+    tar.set(data, offset + 512);
+    offset += blocks(data.length);
+  }
+  return tar;
+}
 
-  const tar = new Uint8Array(512 + Math.ceil(data.length / 512) * 512 + 1024);
-  tar.set(header);
-  tar.set(data, 512);
-  return gzipSync(tar, {mtime: 0});
+export function sealedArchive(name: string, contents: string) {
+  return gzipSync(packTar({[name]: contents}), {mtime: 0});
 }
 
 export function golemModule(flag: string) {

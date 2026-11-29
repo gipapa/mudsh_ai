@@ -3,6 +3,7 @@ import { playTurn, type Progress, type SpriteHistory } from "./sprite.ts";
 import { route } from "./world.ts";
 import { isHelpCommand } from "./object-text.ts";
 import { defaultSpriteOptions } from "./sprite-options.ts";
+import { checkSupport, createKernel, openDistroDisk } from "unkernel/web";
 let game: Awaited<ReturnType<typeof createDungeon>>;
 let history: SpriteHistory = [];
 self.onmessage = async ({data}) => {
@@ -12,7 +13,24 @@ self.onmessage = async ({data}) => {
   let help = false;
   let speaker: string | undefined;
   try {
-    if ("save" in data) game = await createDungeon(data.save);
+    if ("save" in data) {
+      const support = await checkSupport();
+      if (!support.ok) throw Error("This browser cannot start Linux. " + support.problems.join(" "));
+      const assets = new URL("./unkernel/", self.location.href);
+      self.postMessage({boot: "Downloading Linux…"});
+      game = await createDungeon(data.save, async () => {
+        const distro = await openDistroDisk(new URL("mudsh.erofs", assets).href, {prefetch: Infinity});
+        return createKernel({
+          kernel: new URL("unkernel.wasm.gz", assets),
+          distro,
+          cpus: 1,
+          memoryMiB: 128,
+          onProgress: ({stage}) => self.postMessage({
+            boot: stage === "download" ? "Downloading Linux…" : "Starting Linux…",
+          }),
+        });
+      });
+    }
     else {
       if (data.resetHistory) history = [];
       const mode = route(data.line,!!data.config);
@@ -41,6 +59,10 @@ self.onmessage = async ({data}) => {
   } catch {
     // A shell script may remove or move the directory it started in.
     game.move("/");
-    self.postMessage({...status,output:output + "\nPrevious room unavailable; returned to /.",room:await game.survey()});
+    try {
+      self.postMessage({...status,output:output + "\nPrevious room unavailable; returned to /.",room:await game.survey()});
+    } catch {
+      self.postMessage({error: "The Linux session stopped responding."});
+    }
   }
 };

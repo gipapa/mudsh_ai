@@ -12,8 +12,8 @@ export const solutions = [
   'digest=$(cat receipt.txt); match=$(md5sum copies/* | grep "${digest#MD5: }"); printf "%s\n" "${match##*/}"',
   'strings golem.wasm | grep "^MUD{"',
   'base64 -d signal.b64 | tail -n 1',
-  'gps=$(exiftool -n -GPSLatitude -GPSLongitude scout.jpg); ' +
-    'lat=$(printf "%s\n" "$gps" | grep Latitude); lon=$(printf "%s\n" "$gps" | grep Longitude); ' +
-    'match=$(grep -F -- "${lat##* }" outposts.txt | grep -F -- "${lon##* }"); ' +
+  'gps=$(exiftool -n -GPSLatitude -GPSLongitude scout.jpg) && ' +
+    'lat=$(printf "%s\n" "$gps" | grep Latitude) && lon=$(printf "%s\n" "$gps" | grep Longitude) && ' +
+    'match=$(grep -F -- "${lat##* }" outposts.txt | grep -F -- "${lon##* }") && ' +
     'printf "%s\n" "${match%%$\'\\t\'*}"',
 ];

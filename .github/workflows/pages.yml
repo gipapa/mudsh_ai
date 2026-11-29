@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,8 +20,9 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run build
+      - run: npm run build:web
       - run: npm test
+      - run: git archive --format=tar.gz -o dist/mudsh-source.tar.gz HEAD
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

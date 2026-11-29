@@ -4,7 +4,7 @@ mudsh gives a filesystem the vocabulary of a text adventure. A directory is a ro
 
 | Where to start | What you get |
 | --- | --- |
-| [Play in the browser](https://gipapa.github.io/mudsh_ai/) | The dungeon in a virtual filesystem. No installation or sign-in required. |
+| [Play in the browser](https://gipapa.github.io/mudsh_ai/) | The dungeon with Bash in an offline Linux VM. Requires a browser with [WebAssembly JSPI](https://github.com/pithings/unkernel#-try-it-in-the-browser). |
 | `mudsh` | A persistent Bash session in your current directory on macOS or Linux. |
 | `mudsh chatgpt` | The same host shell with a sprite that uses your [ChatGPT login](#chatgpt-in-the-host-shell). |
 | `mudsh play` | The dungeon in an isolated Docker container with a persistent save. |
@@ -77,7 +77,7 @@ The prompt is green, the sprite name is cyan, Help command names are yellow, fil
 
 ## Playing and saving the dungeon
 
-**Browser.** The browser saves cleared rooms and the seed used to generate clues. Scratch files live in memory and are recreated on reload. To enter an unlocked room, use the **Next room** button, the offline verb `next`, or `!cd "$(mudsh next)"`. The browser runs just-bash in a Worker and includes tar extraction and a JPEG GPS reader for the puzzles.
+**Browser.** The browser saves cleared rooms and the seed used to generate clues. Scratch files live in memory and are recreated on reload. To enter an unlocked room, use the **Next room** button, the offline verb `next`, or `!cd "$(mudsh next)"`. A Worker runs unkernel with Bash and the Linux tools used in the puzzles, including GNU tar and ExifTool. The sprite sends API requests from the browser outside the offline VM.
 
 **Docker.** Start Docker Engine or Docker Desktop, then build the image and open the dungeon:
 
@@ -173,20 +173,21 @@ Use this table for a hint about the shell tools in each room. Most rooms accept 
 
 ## Development
 
-From a built checkout, run the tests and replay first-room commands against the browser interpreter:
+After installing dependencies, build the web app and its Alpine guest. The image build needs Docker with arm64 container support. The resulting assets run in the browser from a static server.
 
 ```sh
+npm run build:web
 npm test
 MUD_SEED=42 npm run probe -- 'look' 'hint' '!find records -name night-orders.txt'
 ```
 
-Serve the built demo with `python3 -m http.server --directory dist`. To test the native sandbox, saved progress and all 13 rooms against Bash, build the Docker image and run `MUDSH_TEST_DOCKER=1 npm test`.
+Serve `dist` from a static server with HTTP byte-range support. For example, run `npm exec --yes --package=serve@14.2.4 -- serve --listen tcp://127.0.0.1:8080 dist`. To test the native sandbox and Docker saves, build its image and run `MUDSH_TEST_DOCKER=1 npm test`.
 
-The browser and native runners share room definitions, generated data and grading in [src/campaign.ts](src/campaign.ts). The image includes a standalone Node.js game runner. Pushes to `main` build, test and deploy the demo to GitHub Pages.
+The browser and native runners share room definitions, generated data and grading in [src/campaign.ts](src/campaign.ts). The native Docker image includes a standalone Node.js game runner. Pushes to `main` build, test and deploy the demo to GitHub Pages.
 
 ## License
 
-The application uses the MIT license. Puzzle references, dependencies and their licenses are listed in the third-party credits. [License](LICENSE) · [Third-party credits](THIRD_PARTY.md)
+mudsh_ai is licensed under the GNU General Public License, version 2 or later (GPL-2.0-or-later). Third-party components retain their own licenses. [License](LICENSE) · [Third-party credits](THIRD_PARTY.md)
 
 ## 歷史與參考資料
 

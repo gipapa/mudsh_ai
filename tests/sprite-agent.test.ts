@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {createServer} from "node:http";
 import {once} from "node:events";
-import {createSession} from "../dist/session.js";
+import {openSession} from "../scripts/node-session.ts";
 import {playAdvancedTurn} from "../src/sprite-agent.ts";
 import {defaultSpriteOptions} from "../src/sprite-options.ts";
 
@@ -36,7 +36,8 @@ test("Pi uses tool results to continue a goal and stops after action limits or e
 
   const config = {endpoint:"http://127.0.0.1:"+server.address().port+"/v1",key:"",model:"fixture",
     options:{...defaultSpriteOptions,name:"Ember",mode:"advanced" as const,maxSteps:2,maxTokens:256,toolResultChars:1024}};
-  const game = createSession(0);
+  const game = await openSession(0);
+  t.after(() => game.close());
   const log: {stage:string; text?:string}[] = [];
   const history = [];
   const run = () => playAdvancedTurn(game,"Read the letter and bring me to a tower.",config,

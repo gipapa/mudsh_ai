@@ -28,6 +28,7 @@ export class Dungeon extends Expedition {
   save: CampaignSave;
   completions: string[] = [];
   prepare: (index: number) => Promise<void>;
+  private grading: Promise<unknown> = Promise.resolve();
 
   constructor(io: WorldIO, save: CampaignSave, prepare: (index: number) => Promise<void>) {
     super(io, save.seed);
@@ -69,15 +70,19 @@ export class Dungeon extends Expedition {
         return ok(this.path(index + 1));
       case "submit":
       case "check": {
-        const result = await gradeRoom(this.save, index, command, answer,
-          path => this.io.read(this.path(index) + "/" + path).catch(() => undefined));
-        if (!result.next) return fail(result.error);
-        if (result.next.completed < campaignRooms.length) await this.prepare(result.next.completed);
-        this.save = result.next;
-        this.completions.push(result.ending);
-        return ok(this.save.completed === campaignRooms.length
-          ? "All rooms cleared."
-          : "Next room opened. Use next or enter " + this.path(this.save.completed) + ".");
+        const task = this.grading.then(async () => {
+          const result = await gradeRoom(this.save, index, command, answer,
+            path => this.io.read(this.path(index) + "/" + path).catch(() => undefined));
+          if (!result.next) return fail(result.error);
+          if (result.next.completed < campaignRooms.length) await this.prepare(result.next.completed);
+          this.save = result.next;
+          this.completions.push(result.ending);
+          return ok(this.save.completed === campaignRooms.length
+            ? "All rooms cleared."
+            : "Next room opened. Use next or enter " + this.path(this.save.completed) + ".");
+        });
+        this.grading = task.catch(() => undefined);
+        return task;
       }
       default: return fail("Use mudsh look, hint, submit ANSWER, check, next, or progress.");
     }

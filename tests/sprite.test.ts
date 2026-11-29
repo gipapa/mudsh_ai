@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {createServer} from "node:http";
 import {once} from "node:events";
-import {createSession} from "../dist/session.js";
+import {openSession} from "../scripts/node-session.ts";
 import {completionURL, listModels, modelsURL, playTurn} from "../src/sprite.ts";
 import {defaultSpriteOptions} from "../src/sprite-options.ts";
 
@@ -41,7 +41,8 @@ test("sprite turns use the configured HTTP provider and the existing expedition"
   await once(server,"listening");
   t.after(()=>server.close());
   const config={endpoint:"http://127.0.0.1:"+server.address().port+"/v1",model:"fixture",key:"demo-only"};
-  const game=createSession(0);
+  const game=await openSession(0);
+  t.after(() => game.close());
   const commands:string[]=[];
   const recent = [];
   const run=(line:string)=>playTurn(game,line,config,(_,command)=>{if(command)commands.push(command);},recent);
@@ -107,7 +108,10 @@ test("sprite turns use the configured HTTP provider and the existing expedition"
   const beforeSimple = requests.length;
   const history = [{role:"user" as const,content:"Old prompt"}];
   answers.push('{"kind":"shell","value":"echo raw output"}');
-  const raw = await playTurn(createSession(0),"Say something",simple,()=>{},history);
+  await game.close();
+  const fresh = await openSession(0);
+  t.after(() => fresh.close());
+  const raw = await playTurn(fresh,"Say something",simple,()=>{},history);
   assert.equal(raw.output,"raw output\n");
   assert.equal(requests.length,beforeSimple+1);
   const request = requests.at(-1).body;

@@ -3,21 +3,22 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "license": "MIT",
+  "license": "GPL-2.0-or-later",
   "bin": {
     "mudsh": "./bin/mudsh"
   },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node --experimental-strip-types --test tests/*.test.ts",
-    "probe": "node --experimental-strip-types scripts/probe.ts"
+    "test": "node --experimental-strip-types --test --test-concurrency=2 tests/*.test.ts",
+    "probe": "node --experimental-strip-types scripts/probe.ts",
+    "build:web": "npm run build && bash scripts/build-guest.sh"
   },
   "dependencies": {
     "@earendil-works/pi-agent-core": "0.84.4",
     "@earendil-works/pi-ai": "0.84.4",
     "fflate": "0.8.2",
-    "just-bash": "3.6.0",
-    "node-pty": "1.1.0"
+    "node-pty": "1.1.0",
+    "unkernel": "0.2.0-261128-df6d726"
   },
   "devDependencies": {
     "esbuild": "0.25.12"

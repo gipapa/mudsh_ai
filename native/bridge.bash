@@ -2,7 +2,7 @@
 _mudsh_backend=$1
 _mudsh_marker=$2
 _mudsh_rc=$3
-if [[ $_mudsh_backend == dungeon ]]; then
+if [[ $_mudsh_backend == dungeon || $_mudsh_backend == web ]]; then
   exec 7<&0 8>&1 </dev/null
 else
   exec 7<&3 8>&4 3<&- 4>&-
@@ -29,7 +29,15 @@ while IFS= read -r -d '' _mudsh_kind <&7 && IFS= read -r -d '' _mudsh_script <&7
     *) exit 2 ;;
   esac
   if [[ $_mudsh_kind != inspect ]]; then _mudsh_last_status=$_mudsh_status; fi
-  builtin printf '\0%s\0%s\0%s\0' "$_mudsh_marker" "$_mudsh_status" "$PWD" >&8
+  _mudsh_path=$PWD
+  if [[ $_mudsh_backend == web ]]; then
+    _mudsh_path=$(builtin pwd -P 2>/dev/null && builtin printf .) || {
+      builtin cd /
+      _mudsh_path=$'/\n.'
+    }
+    _mudsh_path=${_mudsh_path%$'\n.'}
+  fi
+  builtin printf '\0%s\0%s\0%s\0' "$_mudsh_marker" "$_mudsh_status" "$_mudsh_path" >&8
   if [[ $_mudsh_kind != manual ]]; then
     for _mudsh_stream in out err; do
       if [[ -s $_mudsh_capture/$_mudsh_stream ]]; then

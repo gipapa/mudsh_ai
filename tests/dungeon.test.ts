@@ -1,17 +1,23 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
-import { createDungeon } from "../dist/session.js";
+import { openDungeon } from "../scripts/node-session.ts";
 import { campaignRooms, roomFiles, roomFlag } from "../src/campaign.ts";
 import { gpsCoordinates } from "../src/campaign-artifacts.ts";
 import { solutions } from "./dungeon-solutions.ts";
 
-test("all 13 browser rooms open in order and verify answers and extracted files", async () => {
-  const game = await createDungeon({seed:42, completed:0});
+test("all 13 browser rooms open in order and verify answers and extracted files", async t => {
+  const game = await openDungeon({seed:42, completed:0});
+  t.after(() => game.close());
   assert.equal(campaignRooms.length, solutions.length);
   assert.equal((await game.survey()).title, campaignRooms[0].title);
   assert.match(await game.run("next"), /Solve this room/);
   assert.doesNotMatch(await game.run("!ls /expedition"), /02-scriptorium/);
+  assert.equal(await game.run("!uname -sm; id -un"), "Linux aarch64\nuser\n");
+  assert.match(await game.run("!ip route get 192.0.2.1"), /Network unreachable/);
+  await game.run("!cd records; marker=kept");
+  assert.match(await game.run('!printf "%s\\n" "$marker"; pwd'), /^kept\n\/expedition\/01-watch-office\/records\n$/);
+  await game.run("back");
 
   for (const [index, script] of solutions.entries()) {
     const room = campaignRooms[index];
@@ -22,16 +28,27 @@ test("all 13 browser rooms open in order and verify answers and extracted files"
     assert.deepEqual(game.completions, []);
     const result = await game.io.shell(script, game.cwd);
     assert.equal(result.exitCode, 0, room.title + "\n" + result.stderr);
+    assert.equal(result.stderr, "", room.title);
     if (index === 7) assert.match(result.stdout, /text/i);
     if (index === 8) assert.match(result.stdout, /dispatch\.txt/);
     const answer = result.stdout.trim().split("\n").at(-1);
     const submit = room.output ? "!mudsh check" : "!mudsh submit " + answer;
-    assert.match(await game.run(submit), /Next room opened|All rooms cleared/, room.title + "\n" + result.stdout);
+    const response = index === 0
+      ? await game.run(submit + " & " + submit.slice(1) + " & wait")
+      : await game.run(submit);
+    assert.match(response, /Next room opened|All rooms cleared/, room.title + "\n" + result.stdout);
+    if (index === 0) assert.match(response, /already complete/);
     assert.equal(game.save.completed, index + 1);
     assert.deepEqual(game.completions.splice(0), [room.ending]);
     assert.match(await game.run(submit), /already complete/);
     if (index + 1 < solutions.length) {
-      const moved = await game.run("next");
+      let moved: string;
+      if (index === 0) {
+        assert.equal(await game.run('!cd "$(mudsh next)"'), "");
+        moved = await game.run("look");
+      } else {
+        moved = await game.run("next");
+      }
       assert.equal(moved, await game.run("look"));
       assert.match(moved, /Objects: .*objective\.txt/);
     }
@@ -40,8 +57,9 @@ test("all 13 browser rooms open in order and verify answers and extracted files"
   assert.equal(game.ended, false);
 });
 
-test("browser navigation prints the full survey and assigns directions beyond the compass points", async () => {
-  const game = await createDungeon({seed:42, completed:0});
+test("browser navigation prints the full survey and assigns directions beyond the compass points", async t => {
+  const game = await openDungeon({seed:42, completed:0});
+  t.after(() => game.close());
   const start = await game.run("look");
   assert.doesNotMatch(start, /^back · /m);
   assert.match(await game.run("go back"), /first room/);
@@ -70,12 +88,15 @@ test("browser navigation prints the full survey and assigns directions beyond th
   assert.equal((await game.survey()).cwd, "/expedition/01-watch-office/" + refined.name);
 });
 
-test("the browser restores fixed room progress and keeps the same clues", async () => {
+test("the browser restores fixed room progress and keeps the same clues", async t => {
   const seed = 42;
-  const start = await createDungeon({seed, completed:0});
+  const start = await openDungeon({seed, completed:0});
+  t.after(() => start.close());
   const answer = (await start.run("!" + solutions[0])).trim();
   await start.run("submit " + answer);
-  const resume = await createDungeon(start.save);
+  await start.close();
+  const resume = await openDungeon(start.save);
+  t.after(() => resume.close());
   assert.equal(resume.cwd, "/expedition/02-scriptorium");
   assert.match(await resume.run("!ls /expedition"), /01-watch-office/);
   assert.doesNotMatch(await resume.run("!ls /expedition"), /03-offering-vault/);

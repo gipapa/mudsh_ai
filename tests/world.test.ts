@@ -1,16 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createSession} from "../dist/session.js";
+import {openSession} from "../scripts/node-session.ts";
 import {route} from "../src/world.ts";
 import {sceneForSeed} from "../src/en.ts";
 test("both prefixes bypass the sprite and bare shell syntax never does", () => {
   for (const online of [true,false]) for (const prefix of ["!","！"]) assert.equal(route(prefix+"pwd",online),"shell");
   assert.equal(route("git status",true),"sprite"); assert.equal(route("git status",false),"mud");
 });
-for (const seed of [0,1,2,112]) test("room and shell stay synchronized, seed "+seed,async () => {
-  const game = createSession(seed);
-  const initial = await game.survey();
-  assert.deepEqual(initial,await createSession(seed).survey());
+for (const seed of [0,1,2,112]) test("room and shell stay synchronized, seed "+seed,async t => {
+  const first = await openSession(seed);
+  const initial = await first.survey();
+  await first.close();
+  const game = await openSession(seed);
+  t.after(() => game.close());
+  assert.deepEqual(initial,await game.survey());
   assert.match(await game.run("git status"),/sprite is offline/);
   await game.run("!mkdir tower");
   const expanded = await game.survey();
@@ -34,8 +37,9 @@ for (const seed of [0,1,2,112]) test("room and shell stay synchronized, seed "+s
   await game.run("quit"); assert.match(await game.run("!pwd"),/ended/);
 });
 
-test("the observatory can be solved using only MUD verbs, including a leading zero", async () => {
-  const game = createSession(75);
+test("the observatory can be solved using only MUD verbs, including a leading zero", async t => {
+  const game = await openSession(75);
+  t.after(() => game.close());
   assert.equal(game.scene.name,"Tideglass Observatory");
   assert.match(await game.run("read field-note.txt"),/first two digits.*last two/);
   assert.match(await game.run("help"),/unlock CODE/);
@@ -59,8 +63,9 @@ test("the observatory can be solved using only MUD verbs, including a leading ze
   assert.match(await game.run("!cat chest.txt"),/Tideglass Lens/);
 });
 
-test("the shell unlock command uses the current expedition's password and chest", async () => {
-  const game = createSession(3);
+test("the shell unlock command uses the current expedition's password and chest", async t => {
+  const game = await openSession(3);
+  t.after(() => game.close());
   const attempted = await game.io.shell("cd vault && unlock 0036",game.cwd);
   assert.notEqual(attempted.exitCode,0);
   assert.match(attempted.stderr,/incorrect/);
@@ -73,5 +78,8 @@ test("the shell unlock command uses the current expedition's password and chest"
   assert.equal(game.objectiveComplete,true);
   game.move(result.cwd);
   assert.match(await game.run("read chest.txt"),/Tideglass Lens/);
-  assert.match(await createSession(3).run("read vault/chest.txt"),/locked/);
+  await game.close();
+  const fresh = await openSession(3);
+  t.after(() => fresh.close());
+  assert.match(await fresh.run("read vault/chest.txt"),/locked/);
 });
