@@ -1,4 +1,4 @@
-export const focusDescription = "Look closely at the current directory (ls -alh)";
+export const focusDescription = "Look closely at the room and reveal hidden objects (ls -Alh)";
 
 export const help = [
   "look              Inspect the room, exits and objects",
@@ -87,6 +87,7 @@ export function sceneForSeed(seed: number) {
 }
 
 export const messages = {
+  focusIntro: "You take a closer look around the room. Here's what you see.",
   unknown: "The sprite is offline. Use a MUD verb (help), or prefix a shell command with !.",
   emptyShell: "Enter a command after !.",
   noBack: "This is your first room.",

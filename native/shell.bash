@@ -40,7 +40,10 @@ else
   fi
 fi
 
-gyo() { command ls -alh; }
+gyo() {
+  builtin printf '%s\n\n' "You take a closer look around the room. Here's what you see."
+  command ls -Alh
+}
 focus() { gyo; }
 
 go() {

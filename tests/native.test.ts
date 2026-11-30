@@ -106,8 +106,9 @@ test("Docker Bash solves all rooms and keeps host files and networking outside t
     '[[ $(awk \'/^NoNewPrivs:/ {print $2}\' /proc/self/status) == 1 ]]',
     '[[ $(awk \'/^CapEff:/ {print $2}\' /proc/self/status) == 0000000000000000 ]]',
     '[[ $PWD == /expedition/01-watch-office && ! -e ../02-scriptorium ]]',
-    '[[ $(gyo) == "$(ls -alh)" && $(focus) == "$(ls -alh)" ]]',
-    'mudsh help | grep -Eq "^gyo / focus +Look closely.*ls -alh"',
+    'inspection=$(printf "%s\\n\\n" "You take a closer look around the room. Here\'s what you see." && ls -Alh)',
+    '[[ $(gyo) == "$inspection" && $(focus) == "$inspection" ]]',
+    'mudsh help | grep -E "^gyo / focus +Look closely.*ls -Alh" >/dev/null',
     'if mudsh submit wrong; then exit 8; fi',
     'if mudsh next; then exit 9; fi',
   ];
