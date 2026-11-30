@@ -8,6 +8,7 @@ import { drawRegion } from "./panorama.ts";
 import { completionURL, listModels, type SpriteConfig } from "./sprite.ts";
 import { defaultSpriteOptions, spriteNumbers, type SpriteNumber, type SpriteOptions } from "./sprite-options.ts";
 import { connectWebGame } from "./web-connection.ts";
+import type { UnsupportedRuntime } from "./web-game.ts";
 import { prepareIsolation } from "./web-isolation.ts";
 
 const el = <T extends HTMLElement = HTMLElement>(id:string) => document.getElementById(id) as T;
@@ -233,6 +234,47 @@ function fail(message:string, canRetry = true) {
   clearTimeout(timer);connection?.close();ended=true;busy=false;controls();
   runtime.hidden=false;runtimeStatus.textContent=message;retry.hidden=!canRetry;
 }
+function reportedBrowser() {
+  const ua = navigator.userAgent;
+  const browsers = [
+    ["Edge", /\bEdg(?:A|iOS)?\/([\d.]+)/],
+    ["Opera", /\b(?:OPR|OPiOS)\/([\d.]+)/],
+    ["Samsung Internet", /\bSamsungBrowser\/([\d.]+)/],
+    ["Chrome", /\b(?:Chrome|CriOS)\/([\d.]+)/],
+    ["Firefox", /\b(?:Firefox|FxiOS)\/([\d.]+)/],
+    ["Safari", /\bVersion\/([\d.]+).*\bSafari\//],
+  ] as const;
+  for (const [name, pattern] of browsers) {
+    const version = ua.match(pattern)?.[1];
+    if (version) return `${name} ${version}`;
+  }
+  return "Unknown";
+}
+function showPreflightFailure(data: UnsupportedRuntime, elapsed: number) {
+  const titles = {
+    wasm: "WebAssembly unavailable",
+    bigint: "BigInt unavailable (64-bit WebAssembly values)",
+    jspi: "JSPI unavailable (WebAssembly stack switching)",
+  };
+  fail(titles[data.unsupportedFeature], false);
+  const guidance = data.unsupportedFeature === "jspi" ? [
+    "On iPhone and iPad, update to iOS or iPadOS 27 or later to get JSPI in browsers that use the system WebKit.",
+    "unkernel uses WebAssembly JavaScript Promise Integration (JSPI) to pause and resume Linux tasks.",
+    "JSPI is enabled in Chrome and Edge 137+ on desktop and Android, and in Safari 27+ on macOS, iOS, and iPadOS.",
+  ] : [];
+  el("runtime-details").textContent = [
+    `[preflight] +${Math.round(elapsed)} ms · fatal\nBrowser: ${reportedBrowser()}`,
+    ...guidance,
+    data.unsupported.join("\n"),
+    [
+      "unkernel: " + data.sdkVersion,
+      "Secure context: " + (isSecureContext ? "yes" : "no"),
+      "Cross-origin isolated: " + (crossOriginIsolated ? "yes" : "no"),
+    ].join("\n"),
+  ].join("\n\n");
+  diagnostics.hidden = false;
+  diagnostics.open = true;
+}
 function send(line:string, worldAction = false) {
   if(busy||ended||!line.trim())return;
   history.push(line);cursor=history.length;input.value="";print(line,"typed","❯ ");
@@ -250,16 +292,10 @@ function start(save = readCampaign() ?? {seed:crypto.getRandomValues(new Uint32A
   el("next-room").hidden=true;
   drawRegion(document.querySelector("canvas")!,1);
   let first=true;
+  const preflightStarted = performance.now();
   connection=connectWebGame(save,data=>{
     if ("unsupported" in data) {
-      fail("Linux could not start in this browser.",false);
-      el("runtime-details").textContent=[
-        ...data.unsupported,
-        "unkernel: " + data.sdkVersion,
-        "Secure context: " + (isSecureContext ? "yes" : "no"),
-        "Cross-origin isolated: " + (crossOriginIsolated ? "yes" : "no"),
-      ].join("\n");
-      diagnostics.hidden=false;diagnostics.open=true;
+      showPreflightFailure(data, performance.now() - preflightStarted);
       return;
     }
     if ("error" in data) {fail(data.error);return;}

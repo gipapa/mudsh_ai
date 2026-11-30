@@ -8,8 +8,13 @@ import {defaultSpriteOptions} from "./sprite-options.ts";
 import {route, type Room} from "./world.ts";
 
 export type GameRequest = {save: CampaignSave} | {line: string; config?: SpriteConfig; resetHistory?: boolean};
+export type UnsupportedRuntime = {
+  unsupported: string[];
+  unsupportedFeature: "wasm" | "bigint" | "jspi";
+  sdkVersion: string;
+};
 export type GameUpdate =
-  | {unsupported: string[]; sdkVersion: string}
+  | UnsupportedRuntime
   | {error: string}
   | {boot: string}
   | {stage: Parameters<Progress>[0]; text?: string; speaker?: string}
@@ -36,7 +41,8 @@ export function createWebGame(assets: URL, post: (update: GameUpdate) => void) {
       if ("save" in data) {
         const support = await checkSupport();
         if (!support.ok) {
-          emit({unsupported:support.problems,sdkVersion:unkernelVersion});
+          const unsupportedFeature = !support.wasm ? "wasm" : !support.bigint ? "bigint" : "jspi";
+          emit({unsupported:support.problems,unsupportedFeature,sdkVersion:unkernelVersion});
           return;
         }
         lifetime.signal.throwIfAborted();
