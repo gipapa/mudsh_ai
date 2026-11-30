@@ -4,7 +4,7 @@ import { join, resolve, basename } from "node:path";
 import type { Readable, Writable } from "node:stream";
 import { campaignName, campaignRooms, roomIndex } from "./campaign.ts";
 import { campaignHelp } from "./campaign-world.ts";
-import { messages, sceneForSeed } from "./en.ts";
+import { focusDescription, messages, sceneForSeed } from "./en.ts";
 import { Expedition, startPath, type Entry, type WorldIO } from "./world.ts";
 
 export type ShellResult = Awaited<ReturnType<WorldIO["shell"]>>;
@@ -163,6 +163,7 @@ After a correct answer, use mudsh next to enter the next room. This directly cha
 Utilities include find, grep, file, tar, md5sum, strings, base64 and exiftool.`;
 
 const localHelp = `look                 Survey the current directory
+gyo / focus          ${focusDescription}
 go NAME              Enter a directory by name or direction
 back / go back       Return to the previous directory
 read FILE            Read a text file
@@ -244,7 +245,7 @@ export class NativeWorld extends Expedition {
       const {stdout} = await this.execute("compgen -f -- " + quote(prefix),"inspect");
       return [stdout.split("\n").filter(Boolean),prefix];
     }
-    const options = ["look", "go ", "back", "read ", "help", "quit", ...sprite,
+    const options = ["look", "gyo", "focus", "go ", "back", "read ", "help", "quit", ...sprite,
       ...(this.dungeon ? ["hint","submit ","check","next","progress","resume"] : ["play"])];
     return [options.filter(option => option.startsWith(input)),input];
   }
@@ -256,6 +257,7 @@ export class NativeWorld extends Expedition {
       case "help": return (this.dungeon ? campaignHelp : localHelp) + "\n" + settingsHelp;
       case "quit": this.ended = true; return "";
       case "look": return this.look();
+      case "gyo": case "focus": return super.run(input);
       case "read": return arg ? this.readText(arg) : messages.missingFile;
       case "go": {
         if (arg.toLowerCase() === "back") return this.back();

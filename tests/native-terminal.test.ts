@@ -78,8 +78,10 @@ test("the MUD terminal delegates Tab and job control to the same live Bash", {ti
   const {cwd,send,wait,exited} = session;
   mkdirSync(join(cwd,"library"));
   writeFileSync(join(cwd,"library","rare note.txt"),"file completion worked\n");
+  writeFileSync(join(cwd,"library",".hidden-note"),Buffer.alloc(128 * 1024));
   await wait(prompt);
   send("help\r");
+  await wait(/gyo \/ focus +Look closely.*\(ls -alh\)/u);
   await wait(/back \/ go back +Return to the previous directory/u);
   await wait(prompt);
   session.assertOutput(/\x1b\[33mback \/ go back\x1b\[0m/u);
@@ -95,6 +97,11 @@ test("the MUD terminal delegates Tab and job control to the same live Bash", {ti
   await wait(prompt);
   send("go lib\t\r");
   await wait(/mudsh \[library\] ❯ /u);
+  for (const prefix of ["gy", "foc"]) {
+    send(prefix + "\t\r");
+    await wait(/\n-\S+[^\n]*\b128K[^\n]*\.hidden-note\n/u);
+    await wait(prompt);
+  }
   send("！cat rar\t\r");
   await wait(/\nfile completion worked\n/u);
   await wait(prompt);

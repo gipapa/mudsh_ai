@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { lstat, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { campaignName, campaignRooms, gradeRoom, lastOpenRoom, roomFiles, roomIndex, validSave, type CampaignSave } from "./campaign.ts";
-import { messages } from "./en.ts";
+import { focusDescription, messages } from "./en.ts";
 import { assignDirections, directoryName, formatSurvey } from "./room-survey.ts";
 import { terminalWorldText } from "./terminal-text.ts";
 
@@ -11,6 +11,7 @@ const root = await realpath(directory);
 const savePath = join(root, ".mudsh-save.json");
 const bashHelp = [
   "look                    Inspect the room, exits and objects",
+  "gyo / focus             " + focusDescription,
   "go DIRECTORY            Enter an exit by name or direction",
   "back / go back          Return to the previous room",
   "mudsh hint              Ask for a shell hint",

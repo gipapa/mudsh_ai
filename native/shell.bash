@@ -40,6 +40,9 @@ else
   fi
 fi
 
+gyo() { command ls -alh; }
+focus() { gyo; }
+
 go() {
   local room
   if [[ $# == 1 && ${1-} == [bB][aA][cC][kK] ]]; then

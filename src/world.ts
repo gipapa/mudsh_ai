@@ -116,6 +116,7 @@ export class Expedition {
         return this.look();
       }
       case "look": return this.look();
+      case "gyo": case "focus": return this.runShell("ls -alh");
       default: return messages.unknown;
     }
   }

@@ -67,6 +67,12 @@ test("browser navigation prints the full survey and assigns directions beyond th
   const records = await game.run("go records");
   assert.equal(records, await game.run("look"));
   assert.equal(records + "\n", await game.run("!mudsh look"));
+  assert.match(await game.run("help"), /^gyo \/ focus +Look closely.*\(ls -alh\)$/m);
+  await game.run("!touch .practice");
+  const listing = await game.run("!ls -alh");
+  assert.match(listing, /\.practice/);
+  assert.equal(await game.run("gyo"), listing);
+  assert.equal(await game.run("focus"), listing);
   assert.match(records, /^[a-z-]+ · \[day\]$/m);
   assert.match(records, /^back · \[01-watch-office\]$/m);
   const day = await game.run("Go day");

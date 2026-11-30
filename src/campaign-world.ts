@@ -2,10 +2,11 @@ import {
   campaignName, campaignRooms, gradeRoom, lastOpenRoom, roomIndex, type CampaignSave,
 } from "./campaign.ts";
 import { Expedition, startPath, type WorldIO } from "./world.ts";
-import { messages, sceneForSeed } from "./en.ts";
+import { focusDescription, messages, sceneForSeed } from "./en.ts";
 
 export const campaignHelp = [
   "look                 Inspect the room and its objective",
+  "gyo / focus          " + focusDescription,
   "go NAME              Enter an exit by name or direction",
   "back / go back       Return to the previous room",
   "read FILE            Read a text object",

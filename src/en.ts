@@ -1,5 +1,8 @@
+export const focusDescription = "Look closely at the current directory (ls -alh)";
+
 export const help = [
   "look              Inspect the room, exits and objects",
+  "gyo / focus       " + focusDescription,
   "go NAME           Enter an exit by direction or directory",
   "back / go back    Return to the previous room",
   "read FILE         Read an object exactly as written",
