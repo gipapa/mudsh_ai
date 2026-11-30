@@ -1,4 +1,5 @@
 import {checkSupport, createKernel, openDistroDisk, type KernelInstance} from "unkernel/web";
+import {version as unkernelVersion} from "unkernel/package.json";
 import type {CampaignSave} from "./campaign.ts";
 import {isHelpCommand} from "./object-text.ts";
 import {createDungeon} from "./session.ts";
@@ -8,7 +9,7 @@ import {route, type Room} from "./world.ts";
 
 export type GameRequest = {save: CampaignSave} | {line: string; config?: SpriteConfig; resetHistory?: boolean};
 export type GameUpdate =
-  | {unsupported: true}
+  | {unsupported: string[]; sdkVersion: string}
   | {error: string}
   | {boot: string}
   | {stage: Parameters<Progress>[0]; text?: string; speaker?: string}
@@ -35,7 +36,7 @@ export function createWebGame(assets: URL, post: (update: GameUpdate) => void) {
       if ("save" in data) {
         const support = await checkSupport();
         if (!support.ok) {
-          emit({unsupported:true});
+          emit({unsupported:support.problems,sdkVersion:unkernelVersion});
           return;
         }
         lifetime.signal.throwIfAborted();
@@ -43,8 +44,10 @@ export function createWebGame(assets: URL, post: (update: GameUpdate) => void) {
         game = await createDungeon(data.save, async () => {
           const distro = await openDistroDisk(new URL("mudsh.erofs", assets).href, {prefetch:Infinity});
           lifetime.signal.throwIfAborted();
+          const kernelUrl = new URL("unkernel.wasm.gz",assets);
+          kernelUrl.searchParams.set("v",unkernelVersion);
           kernel = createKernel({
-            kernel: new URL("unkernel.wasm.gz", assets),
+            kernel: kernelUrl,
             distro,
             cpus: 1,
             memoryMiB: 128,

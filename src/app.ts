@@ -8,10 +8,12 @@ import { drawRegion } from "./panorama.ts";
 import { completionURL, listModels, type SpriteConfig } from "./sprite.ts";
 import { defaultSpriteOptions, spriteNumbers, type SpriteNumber, type SpriteOptions } from "./sprite-options.ts";
 import { connectWebGame } from "./web-connection.ts";
+import { prepareIsolation } from "./web-isolation.ts";
 
 const el = <T extends HTMLElement = HTMLElement>(id:string) => document.getElementById(id) as T;
 const input = el<HTMLInputElement>("command"), log = el("log"), dialog = document.querySelector("dialog")!;
 const runtime = el("runtime"), runtimeStatus = el("runtime-status"), retry = el<HTMLButtonElement>("retry");
+const diagnostics = el<HTMLDetailsElement>("runtime-diagnostics"), restartButton = el<HTMLButtonElement>("new");
 const turnTimeout = 25000;
 let connection: ReturnType<typeof connectWebGame>, busy = true, ended = false, timer = 0;
 let history: string[] = [], cursor = 0;
@@ -241,6 +243,7 @@ function send(line:string, worldAction = false) {
 function start(save = readCampaign() ?? {seed:crypto.getRandomValues(new Uint32Array(1))[0],completed:0}, restart = false){
   connection?.close();clearTimeout(timer);busy=true;ended=false;controls();spriteStatus();
   runtime.hidden=false;runtimeStatus.textContent="Starting Linux…";retry.hidden=true;
+  diagnostics.hidden=true;diagnostics.open=false;
   history=[];cursor=0;input.value="";log.replaceChildren();
   el("realm").textContent=campaignName;
   el("progress").textContent=`${save.completed} / ${campaignRooms.length} rooms cleared`;
@@ -249,7 +252,14 @@ function start(save = readCampaign() ?? {seed:crypto.getRandomValues(new Uint32A
   let first=true;
   connection=connectWebGame(save,data=>{
     if ("unsupported" in data) {
-      fail("This browser does not support the WebAssembly features the dungeon needs. On iPhone or iPad, use Safari on iOS or iPadOS 27 or later.",false);
+      fail("Linux could not start in this browser.",false);
+      el("runtime-details").textContent=[
+        ...data.unsupported,
+        "unkernel: " + data.sdkVersion,
+        "Secure context: " + (isSecureContext ? "yes" : "no"),
+        "Cross-origin isolated: " + (crossOriginIsolated ? "yes" : "no"),
+      ].join("\n");
+      diagnostics.hidden=false;diagnostics.open=true;
       return;
     }
     if ("error" in data) {fail(data.error);return;}
@@ -287,7 +297,7 @@ input.onkeydown=e=>{
   e.preventDefault();cursor=Math.max(0,Math.min(history.length,cursor+(e.key==="ArrowUp"?-1:1)));input.value=history[cursor]||"";
 };
 for(const b of document.querySelectorAll<HTMLButtonElement>("[data-line]"))b.onclick=()=>send(b.dataset.line!,true);
-el("new").onclick=()=>dialog.showModal();el("cancel").onclick=()=>dialog.close();
+restartButton.onclick=()=>dialog.showModal();el("cancel").onclick=()=>dialog.close();
 el("restart").onclick=()=>{
   dialog.close();
   start({seed:crypto.getRandomValues(new Uint32Array(1))[0],completed:0},true);
@@ -388,4 +398,9 @@ settingsForm.onsubmit=e=>{
 };
 restoreProvider();
 syncMode();
-start();
+runtime.hidden=false;runtimeStatus.textContent="Preparing Linux…";restartButton.disabled=true;
+void prepareIsolation().catch(()=>false).then(reloading=>{
+  if (reloading) return;
+  restartButton.disabled=false;
+  start();
+});

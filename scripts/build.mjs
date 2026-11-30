@@ -1,4 +1,5 @@
 import { build } from "esbuild";
+import { createHash } from "node:crypto";
 import { chmod, copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,7 +27,11 @@ await build({entryPoints:["src/native-console.ts"], outfile:"dist-native/console
   packages:"external", target:"node24", format:"esm", legalComments:"eof"});
 for (const file of ["Dockerfile","shell.bash","play.bash","bridge.bash","terminal.bash"]) await copyFile("native/" + file, "dist-native/" + file);
 await writeFile("dist-native/node-path",process.execPath + "\n");
-for (const file of ["index.html","style.css","LICENSE"]) await copyFile(file, "dist/" + file);
+for (const file of ["style.css","LICENSE","isolation-worker.js"]) await copyFile(file, "dist/" + file);
+const revision = createHash("sha256").update(await readFile("dist/app.js")).update(await readFile("dist/worker.js"))
+  .digest("hex").slice(0,12);
+const index = (await readFile("index.html","utf8")).replace('src="./app.js"','src="./app.js?v=' + revision + '"');
+await writeFile("dist/index.html",index);
 const kernel = await readFile(new URL(import.meta.resolve("unkernel/unkernel.wasm")));
 await writeFile("dist/unkernel/unkernel.wasm.gz", gzipSync(kernel,{level:9}));
 for (const file of ["LICENSE","LICENSE-MIT","THIRD-PARTY.md"]) {

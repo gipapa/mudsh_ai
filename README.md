@@ -185,6 +185,8 @@ Serve `dist` from a static server with HTTP byte-range support. For example, run
 
 The browser and native runners share room definitions, generated data and grading in [src/campaign.ts](src/campaign.ts). The native Docker image includes a standalone Node.js game runner. Pushes to `main` build, test and deploy the demo to GitHub Pages.
 
+On GitHub Pages and other static hosts, a scoped Service Worker supplies the COOP and COEP headers used by the unkernel demo. The page reloads once after the worker takes control. Browsers that block Service Workers can still try the regular Linux startup. If both startup paths fail the feature check, the page shows the underlying errors and isolation state.
+
 ## License
 
 mudsh_ai is licensed under the GNU General Public License, version 2 or later (GPL-2.0-or-later). Third-party components retain their own licenses. [License](LICENSE) · [Third-party credits](THIRD_PARTY.md)

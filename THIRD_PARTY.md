@@ -6,11 +6,11 @@ The Lantern Below's puzzle concepts draw on Jose E. Rodriguez Rios's
 [CTF Challenges](https://github.com/joserico00/ctf-challenges) (MIT).
 The dungeon text, generated fixtures, and validators are written for mudsh_ai.
 
-The browser uses unkernel 0.2.0-261128-df6d726. Its JavaScript SDK is MIT
+The browser uses unkernel 0.3.0-261129-61519ce. Its JavaScript SDK is MIT
 and its packaged Linux kernel is GPL-2.0-only. The demo includes the SDK
 and kernel license notices and third-party credits as licenses/unkernel-*.
 The kernel source, patches and build scripts are available at
-https://github.com/pithings/unkernel/tree/v0.2.0-261128-df6d726.
+https://github.com/pithings/unkernel/tree/v0.3.0-261129-61519ce.
 
 The guest is built from Alpine Linux 3.23 using the recipe in
 scripts/build-guest.sh and web-guest/. The demo publishes the installed

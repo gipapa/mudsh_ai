@@ -8,6 +8,7 @@ export function connectWebGame(save: CampaignSave, receive: (update: GameUpdate)
   let worker: Worker | undefined;
   let page: ReturnType<typeof createWebGame> | undefined;
   let closed = false;
+  let workerProblems: string[] = [];
   const initial = {save};
 
   async function startOnPage() {
@@ -15,7 +16,14 @@ export function connectWebGame(save: CampaignSave, receive: (update: GameUpdate)
       const {createWebGame} = await import("./web-game.ts");
       await pageShutdown;
       if (closed) return;
-      page = createWebGame(new URL("./unkernel/", import.meta.url), receive);
+      page = createWebGame(new URL("./unkernel/",import.meta.url),data=>{
+        if ("unsupported" in data) {
+          receive({...data,unsupported:[
+            ...workerProblems.map(problem => "Worker: " + problem),
+            ...data.unsupported.map(problem => "Page: " + problem),
+          ]});
+        } else receive(data);
+      });
       await page.handle(initial);
     } catch (error) {
       if (!closed) receive({error:String(error)});
@@ -23,22 +31,36 @@ export function connectWebGame(save: CampaignSave, receive: (update: GameUpdate)
   }
 
   try {
-    const thread = new Worker(new URL("./worker.js", import.meta.url), {type:"module"});
+    const moduleUrl = new URL(import.meta.url);
+    const workerUrl = new URL("./worker.js",moduleUrl);
+    workerUrl.search = moduleUrl.search;
+    const thread = new Worker(workerUrl,{type:"module"});
     worker = thread;
-    thread.onerror = () => {
-      if (!closed && worker === thread) receive({error:"Unable to start the Linux worker."});
+    let responded = false;
+    function moveToPage(problems: string[]) {
+      workerProblems = problems;
+      thread.terminate();
+      worker = undefined;
+      void startOnPage();
+    }
+    thread.onerror = event => {
+      if (closed || worker !== thread) return;
+      if (responded) receive({error:"The Linux worker stopped responding."});
+      else moveToPage([event.message || "Unable to load the module Worker."]);
     };
     thread.onmessage = ({data}: MessageEvent<GameUpdate>) => {
       if (closed || worker !== thread) return;
       if ("unsupported" in data) {
         // Some browsers expose JSPI on the page but not inside a Worker.
-        thread.terminate();
-        worker = undefined;
-        void startOnPage();
-      } else receive(data);
+        moveToPage(data.unsupported);
+      } else {
+        responded = true;
+        receive(data);
+      }
     };
     thread.postMessage(initial);
   } catch {
+    workerProblems = ["Unable to create a module Worker."];
     worker?.terminate();
     worker = undefined;
     void startOnPage();
