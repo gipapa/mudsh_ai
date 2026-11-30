@@ -1,7 +1,6 @@
 import { build } from "esbuild";
 import { createHash } from "node:crypto";
 import { chmod, copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 
@@ -14,13 +13,12 @@ if (process.platform === "darwin") {
 }
 
 await rm("dist/chunks", {recursive: true, force: true});
-await rm("dist/session.js", {force: true});
 await rm("dist/licenses", {recursive: true, force: true});
 await mkdir("dist/licenses", {recursive: true});
 await mkdir("dist/unkernel", {recursive: true});
 await build({entryPoints: ["src/app.ts","src/worker.ts"], outdir:"dist", bundle:true,
   format:"esm", splitting:true, platform:"browser", target:"es2022", minify:true, legalComments:"eof",
-  chunkNames:"chunks/[name]-[hash]", alias:{"node:zlib":resolve("src/zlib.ts")}});
+  chunkNames:"chunks/[name]-[hash]"});
 await build({entryPoints:["src/native.ts"], outfile:"dist-native/game.mjs", bundle:true, platform:"node",
   target:"node24", format:"esm", legalComments:"eof"});
 await build({entryPoints:["src/native-console.ts"], outfile:"dist-native/console.mjs", bundle:true, platform:"node",
