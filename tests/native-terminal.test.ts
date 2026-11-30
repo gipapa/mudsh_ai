@@ -82,6 +82,7 @@ test("the MUD terminal delegates Tab and job control to the same live Bash", {ti
   await wait(prompt);
   send("help\r");
   await wait(/gyo \/ focus +Look closely.*\(ls -Alh\)/u);
+  await wait(/look-around PATTERN +Search this room and its passages by name/u);
   await wait(/back \/ go back +Return to the previous directory/u);
   await wait(prompt);
   session.assertOutput(/\x1b\[33mback \/ go back\x1b\[0m/u);
@@ -89,6 +90,9 @@ test("the MUD terminal delegates Tab and job control to the same live Bash", {ti
   await wait(/\n(?:north|east|south|west) · \[library\]\n/u);
   await wait(prompt);
   session.assertOutput(/\[\x1b\[34mlibrary\x1b\[0m\]/u);
+  send("look-a\t*.txt\r");
+  await wait(/\nYou search this room and the passages beyond it\.\n\n\.\/library\/rare note\.txt\n/u);
+  await wait(prompt);
   send("go lib\t\r");
   await wait(/\nback · \[mudsh-terminal-[^\]]+\]\nObjects: rare note\.txt\n/u);
   await wait(/mudsh \[library\] ❯ /u);

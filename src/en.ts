@@ -1,14 +1,16 @@
 export const focusDescription = "Look closely at the room and reveal hidden objects (ls -Alh)";
+export const lookAroundDescription = "Search this room and its passages by name (e.g. '*.txt')";
 
 export const help = [
-  "look              Inspect the room, exits and objects",
-  "gyo / focus       " + focusDescription,
-  "go NAME           Enter an exit by direction or directory",
-  "back / go back    Return to the previous room",
-  "read FILE         Read an object exactly as written",
-  "!COMMAND          Run a shell command in this world",
-  "help              Open this field guide",
-  "quit              End this expedition",
+  "look                 Inspect the room, exits and objects",
+  "gyo / focus          " + focusDescription,
+  "look-around PATTERN  " + lookAroundDescription,
+  "go NAME              Enter an exit by direction or directory",
+  "back / go back       Return to the previous room",
+  "read FILE            Read an object exactly as written",
+  "!COMMAND             Run a shell command in this world",
+  "help                 Open this field guide",
+  "quit                 End this expedition",
 ];
 
 export interface ChestPuzzle {
@@ -88,6 +90,9 @@ export function sceneForSeed(seed: number) {
 
 export const messages = {
   focusIntro: "You take a closer look around the room. Here's what you see.",
+  lookAroundIntro: "You search this room and the passages beyond it.",
+  lookAroundEmpty: "Nothing here matches.",
+  lookAroundUsage: "What are you looking for? Try look-around PATTERN.",
   unknown: "The sprite is offline. Use a MUD verb (help), or prefix a shell command with !.",
   emptyShell: "Enter a command after !.",
   noBack: "This is your first room.",
@@ -95,7 +100,7 @@ export const messages = {
   closed: "This expedition has ended.",
   missingExit: "Choose an exit name or direction from the room survey.",
   missingFile: "Choose an object with read FILE.",
-  unlockHelp: "unlock CODE       Open the vault chest with its four-digit password",
+  unlockHelp: "unlock CODE          Open the vault chest with its four-digit password",
   unlockUsage: "Enter a four-digit password with unlock CODE.",
   noChest: "There is no chest to unlock here.",
   wrongCode: "The lock clicks. The password is incorrect.",

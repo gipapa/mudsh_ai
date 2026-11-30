@@ -46,6 +46,23 @@ gyo() {
 }
 focus() { gyo; }
 
+look-around() {
+  if [[ $# != 1 ]]; then
+    builtin printf '%s\n' 'What are you looking for? Try look-around PATTERN.' >&2
+    return 2
+  fi
+  builtin printf '%s\n\n' 'You search this room and the passages beyond it.'
+  local matches status=0
+  # The suffix keeps command substitution from stripping newlines from the paths.
+  matches=$(command find ./ -name "$1"; status=$?; builtin printf .; builtin exit "$status") || status=$?
+  if [[ $matches != . ]]; then
+    builtin printf '%s' "${matches%.}"
+  elif (( status == 0 )); then
+    builtin printf '%s\n' 'Nothing here matches.'
+  fi
+  return "$status"
+}
+
 go() {
   local room
   if [[ $# == 1 && ${1-} == [bB][aA][cC][kK] ]]; then

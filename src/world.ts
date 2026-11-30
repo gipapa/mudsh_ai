@@ -37,6 +37,9 @@ export function route(line: string, online: boolean) {
   if (/^[!！]/u.test(line.trimStart())) return "shell";
   return online ? "sprite" : "mud";
 }
+export function quoteShellArgument(value: string) {
+  return "'" + value.replaceAll("'", "'\\''") + "'";
+}
 export class Expedition {
   io: WorldIO;
   seed: number;
@@ -117,6 +120,12 @@ export class Expedition {
       }
       case "look": return this.look();
       case "gyo": case "focus": return messages.focusIntro + "\n\n" + await this.runShell("ls -Alh");
+      case "look-around": {
+        if (!arg) return messages.lookAroundUsage;
+        const pattern = /^(["'])([\s\S]*)\1$/u.exec(arg)?.[2] ?? arg;
+        const matches = await this.runShell("command find ./ -name " + quoteShellArgument(pattern));
+        return messages.lookAroundIntro + "\n\n" + (matches || messages.lookAroundEmpty);
+      }
       default: return messages.unknown;
     }
   }

@@ -75,6 +75,16 @@ test("browser navigation prints the full survey and assigns directions beyond th
   assert.match(inspection, /\.practice$/m);
   assert.doesNotMatch(inspection, / \.\.?$/m);
   assert.equal(await game.run("focus"), inspection);
+  assert.match(await game.run("help"), /^look-around PATTERN +Search this room and its passages by name/m);
+  const searchIntro = "You search this room and the passages beyond it.\n\n";
+  const matches = await game.run("!find ./ -name '*.txt'");
+  assert.match(matches, /^\.\/day\/.*\.txt$/m);
+  assert.equal(await game.run("look-around *.txt"), searchIntro + matches);
+  assert.equal(await game.run("look-around '*.txt'"), searchIntro + matches);
+  await game.run(`!touch "day/keeper's note"`);
+  assert.equal(await game.run("look-around keeper's note"), searchIntro + "./day/keeper's note\n");
+  assert.equal(await game.run("look-around missing'; printf unexpected; #"), searchIntro + "Nothing here matches.");
+  assert.match(await game.run("look-around"), /Try look-around PATTERN\./);
   assert.match(records, /^[a-z-]+ · \[day\]$/m);
   assert.match(records, /^back · \[01-watch-office\]$/m);
   const day = await game.run("Go day");

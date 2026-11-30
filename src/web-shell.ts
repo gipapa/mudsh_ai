@@ -1,10 +1,9 @@
 import type {KernelInstance, Subprocess} from "unkernel/web";
-import {startPath, type WorldIO} from "./world.ts";
+import {quoteShellArgument, startPath, type WorldIO} from "./world.ts";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const guest = {user: "user", cwd: "/"};
-const quote = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'";
 const fromBase64 = (value: string) => decoder.decode(Uint8Array.from(atob(value), byte => byte.charCodeAt(0)));
 const outputLimit = 65536;
 const commandTimeout = 8000;
@@ -78,7 +77,7 @@ export function guestWorld(vm: KernelInstance) {
       const active = shell;
       const execute = async () => {
         if (active.cwd !== cwd) {
-          const moved = await active.request("inspect", "builtin cd -- " + quote(cwd));
+          const moved = await active.request("inspect", "builtin cd -- " + quoteShellArgument(cwd));
           active.cwd = moved.cwd;
           if (moved.exitCode !== 0) return moved;
         }
