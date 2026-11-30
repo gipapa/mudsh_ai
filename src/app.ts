@@ -7,12 +7,13 @@ import type { Room } from "./world.ts";
 import { drawRegion } from "./panorama.ts";
 import { completionURL, listModels, type SpriteConfig } from "./sprite.ts";
 import { defaultSpriteOptions, spriteNumbers, type SpriteNumber, type SpriteOptions } from "./sprite-options.ts";
+import { connectWebGame } from "./web-connection.ts";
 
 const el = <T extends HTMLElement = HTMLElement>(id:string) => document.getElementById(id) as T;
 const input = el<HTMLInputElement>("command"), log = el("log"), dialog = document.querySelector("dialog")!;
 const runtime = el("runtime"), runtimeStatus = el("runtime-status"), retry = el<HTMLButtonElement>("retry");
 const turnTimeout = 25000;
-let worker: Worker, busy = true, ended = false, timer = 0;
+let connection: ReturnType<typeof connectWebGame>, busy = true, ended = false, timer = 0;
 let history: string[] = [], cursor = 0;
 let config: SpriteConfig | undefined, resetHistory = false;
 const settings = el<HTMLDialogElement>("settings"), sprite = el<HTMLButtonElement>("sprite");
@@ -226,33 +227,35 @@ function render(room:Room) {
     if(!items.length){const empty=document.createElement("span");empty.className="empty";empty.textContent="None here";list.append(empty);}
   }
 }
-function fail(message:string) {
-  clearTimeout(timer);worker.terminate();ended=true;busy=false;controls();
-  runtime.hidden=false;runtimeStatus.textContent=message;retry.hidden=false;
+function fail(message:string, canRetry = true) {
+  clearTimeout(timer);connection?.close();ended=true;busy=false;controls();
+  runtime.hidden=false;runtimeStatus.textContent=message;retry.hidden=!canRetry;
 }
 function send(line:string, worldAction = false) {
   if(busy||ended||!line.trim())return;
   history.push(line);cursor=history.length;input.value="";print(line,"typed","❯ ");
-  busy=true;controls();worker.postMessage({line,config:worldAction ? undefined : config,resetHistory:!worldAction && resetHistory});
+  busy=true;controls();connection.send({line,config:worldAction ? undefined : config,resetHistory:!worldAction && resetHistory});
   if (!worldAction) resetHistory=false;
   watchdog(turnTimeout);
 }
 function start(save = readCampaign() ?? {seed:crypto.getRandomValues(new Uint32Array(1))[0],completed:0}, restart = false){
-  worker?.terminate();clearTimeout(timer);busy=true;ended=false;controls();spriteStatus();
+  connection?.close();clearTimeout(timer);busy=true;ended=false;controls();spriteStatus();
   runtime.hidden=false;runtimeStatus.textContent="Starting Linux…";retry.hidden=true;
   history=[];cursor=0;input.value="";log.replaceChildren();
   el("realm").textContent=campaignName;
   el("progress").textContent=`${save.completed} / ${campaignRooms.length} rooms cleared`;
   el("next-room").hidden=true;
   drawRegion(document.querySelector("canvas")!,1);
-  worker=new Worker(new URL("./worker.js",import.meta.url),{type:"module"});
-  worker.onerror=()=>fail("Unable to start the Linux worker.");
   let first=true;
-  worker.onmessage=({data})=>{
-    if (data.error) {fail(data.error);return;}
-    if (data.boot) {runtimeStatus.textContent=data.boot;return;}
-    if (data.stage) {
-      if (data.stage === "output") {print(data.text);return;}
+  connection=connectWebGame(save,data=>{
+    if ("unsupported" in data) {
+      fail("This browser does not support the WebAssembly features the dungeon needs. On iPhone or iPad, use Safari on iOS or iPadOS 27 or later.",false);
+      return;
+    }
+    if ("error" in data) {fail(data.error);return;}
+    if ("boot" in data) {runtimeStatus.textContent=data.boot;return;}
+    if ("stage" in data) {
+      if (data.stage === "output") {print(data.text ?? "");return;}
       const executing = data.stage === "executing";
       const timeout = config?.options?.timeoutSeconds ?? defaultSpriteOptions.timeoutSeconds;
       watchdog(executing ? turnTimeout : (timeout + 15) * 1000);
@@ -274,8 +277,7 @@ function start(save = readCampaign() ?? {seed:crypto.getRandomValues(new Uint32A
       print("Read objective.txt to begin. Type help for MUD verbs, or !ls to use the shell.");first=false;}
     busy=false;ended=data.ended;controls();
     if(!ended && window.matchMedia("(pointer:fine)").matches)input.focus({preventScroll:true});
-  };
-  worker.postMessage({save});
+  });
   watchdog(45000,"Linux startup timed out.");
 }
 retry.onclick=()=>start();

@@ -77,7 +77,7 @@ The prompt is green, the sprite name is cyan, Help command names are yellow, fil
 
 ## Playing and saving the dungeon
 
-**Browser.** The browser saves cleared rooms and the seed used to generate clues. Scratch files live in memory and are recreated on reload. To enter an unlocked room, use the **Next room** button, the offline verb `next`, or `!cd "$(mudsh next)"`. A Worker runs unkernel with Bash and the Linux tools used in the puzzles, including GNU tar and ExifTool. The sprite sends API requests from the browser outside the offline VM.
+**Browser.** The browser saves cleared rooms and the seed used to generate clues. Scratch files live in memory and are recreated on reload. To enter an unlocked room, use the **Next room** button, the offline verb `next`, or `!cd "$(mudsh next)"`. unkernel runs Bash and the Linux tools used in the puzzles, including GNU tar and ExifTool. It uses a Worker when available and runs on the page when only the page supports WebAssembly JSPI. The sprite sends API requests from the browser outside the offline VM.
 
 **Docker.** Start Docker Engine or Docker Desktop, then build the image and open the dungeon:
 

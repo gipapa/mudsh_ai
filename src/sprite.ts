@@ -103,11 +103,12 @@ export async function listModels(endpoint: string, key: string, signal?: AbortSi
     .sort((a,b) => a.id.localeCompare(b.id));
 }
 
-async function complete(config: SpriteConfig, messages: Message[]) {
+async function complete(config: SpriteConfig, messages: Message[], signal?: AbortSignal) {
   const options = config.options ?? defaultSpriteOptions;
+  const timeout = AbortSignal.timeout(options.timeoutSeconds * 1000);
   const res = await fetch(completionURL(config.endpoint,config.allowRemoteHttp), {
     method:"POST", redirect:"error", credentials:"omit", referrerPolicy:"no-referrer",
-    signal:AbortSignal.timeout(options.timeoutSeconds * 1000),
+    signal:signal ? AbortSignal.any([signal,timeout]) : timeout,
     headers:{"Content-Type":"application/json", ...(config.key ? {Authorization:"Bearer "+config.key} : {})},
     body:JSON.stringify({model:config.model, messages, stream:false, ...sampling(options),
       ...(options.maxTokens > 0 ? {max_completion_tokens:options.maxTokens} : {})})
@@ -182,10 +183,10 @@ export function rememberTurn(history: Message[], options: SpriteOptions, line: s
 type SimpleProvider = SpriteConfig | {options: SpriteOptions; respond: (messages: Message[]) => Promise<string>};
 
 export async function playTurn(game: SpriteWorld, line: string, config: SimpleProvider | undefined,
-  progress: Progress, history: Message[] = []): Promise<SpriteTurnResult> {
+  progress: Progress, history: Message[] = [], signal?: AbortSignal): Promise<SpriteTurnResult> {
   if (!config || route(line,true) !== "sprite") return {output:await game.run(line)};
   const options = config.options ?? defaultSpriteOptions;
-  const request = "respond" in config ? config.respond : (messages: Message[]) => complete(config,messages);
+  const request = "respond" in config ? config.respond : (messages: Message[]) => complete(config,messages,signal);
   progress("thinking");
   let action: Action;
   const room = await roomContext(game,options.roomEntries);
@@ -199,6 +200,7 @@ export async function playTurn(game: SpriteWorld, line: string, config: SimplePr
     if (isRecoverableLimit(e)) return {offline:false,output:problem(e) + ". No action ran."};
     return {offline:true,output:problem(e) + `. ${options.name} is offline. No action ran. Use help or !command.`};
   }
+  signal?.throwIfAborted();
   function remember(output: string) {
     rememberTurn(history,options,line,action.kind === "reply" ? output : "Action taken: " + action.value);
     return {output};

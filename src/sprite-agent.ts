@@ -19,9 +19,10 @@ const shellParameters = Type.Object({
 });
 
 export async function playAdvancedTurn(game: SpriteWorld, line: string, config: SpriteConfig,
-  progress: Progress, history: SpriteHistory): Promise<SpriteTurnResult> {
+  progress: Progress, history: SpriteHistory, signal?: AbortSignal): Promise<SpriteTurnResult> {
   const options = config.options ?? defaultSpriteOptions;
-  const deadline = AbortSignal.timeout(options.deadlineSeconds * 1000);
+  const timeout = AbortSignal.timeout(options.deadlineSeconds * 1000);
+  const deadline = signal ? AbortSignal.any([signal,timeout]) : timeout;
   const baseUrl = completionURL(config.endpoint,config.allowRemoteHttp).replace(/\/chat\/completions$/, "");
   const model: Model<"openai-completions"> = {
     id: config.model, name: config.model, api: "openai-completions", provider: "mudsh",
