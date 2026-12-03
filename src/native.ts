@@ -12,7 +12,8 @@ const savePath = join(root, ".mudsh-save.json");
 const bashHelp = [
   "look                    Inspect the room, exits and objects",
   "gyo / focus             " + focusDescription,
-  "look-around PATTERN     " + lookAroundDescription,
+  "look around PATTERN     " + lookAroundDescription,
+  "look-around PATTERN     Alias for look around PATTERN",
   "go DIRECTORY            Enter an exit by name or direction",
   "back / go back          Return to the previous room",
   "mudsh hint              Ask for a shell hint",

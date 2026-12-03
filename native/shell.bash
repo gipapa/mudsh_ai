@@ -4,7 +4,7 @@ if [[ -z ${MUDSH_GAME_ROOT-} ]]; then
     . ~/.bashrc
   fi
   mudsh() { command "$MUDSH_LAUNCHER" "$@"; }
-  look() { builtin pwd && command ls; }
+  _mudsh_look() { builtin pwd && command ls; }
 else
   unset BASH_ENV
   _mudsh_game() {
@@ -27,7 +27,7 @@ else
       *) _mudsh_game "$@" ;;
     esac
   }
-  look() { _mudsh_game look "${OLDPWD-}"; }
+  _mudsh_look() { _mudsh_game look "${OLDPWD-}"; }
   _mudsh_start=$(_mudsh_game resume) || exit 1
   builtin cd -- "$_mudsh_start" || exit 1
   unset _mudsh_start
@@ -36,9 +36,18 @@ else
     if [[ -t 1 && ${TERM-} != dumb && -z ${NO_COLOR-} ]]; then
       PS1='\[\e[32m\]mudsh [\W] \$\[\e[0m\] '
     fi
-    if [[ ${1-} != --mudsh-terminal ]]; then look; fi
+    if [[ ${1-} != --mudsh-terminal ]]; then _mudsh_look; fi
   fi
 fi
+
+look() {
+  if [[ ${1-} == [aA][rR][oO][uU][nN][dD] ]]; then
+    shift
+    look-around "$@"
+  else
+    _mudsh_look
+  fi
+}
 
 gyo() {
   builtin printf '%s\n\n' "You take a closer look around the room. Here's what you see."
@@ -48,13 +57,17 @@ focus() { gyo; }
 
 look-around() {
   if [[ $# != 1 ]]; then
-    builtin printf '%s\n' 'What are you looking for? Try look-around PATTERN.' >&2
+    builtin printf '%s\n' 'What are you looking for? Try look around PATTERN.' >&2
     return 2
   fi
   builtin printf '%s\n\n' 'You search this room and the passages beyond it.'
-  local matches status=0
+  local pattern=$1 matches status=0
+  case $pattern in
+    ''|*[\*\?\[\\]*) ;;
+    *) pattern="*$pattern*" ;;
+  esac
   # The suffix keeps command substitution from stripping newlines from the paths.
-  matches=$(command find ./ -name "$1"; status=$?; builtin printf .; builtin exit "$status") || status=$?
+  matches=$(command find ./ -name "$pattern"; status=$?; builtin printf .; builtin exit "$status") || status=$?
   if [[ $matches != . ]]; then
     builtin printf '%s' "${matches%.}"
   elif (( status == 0 )); then

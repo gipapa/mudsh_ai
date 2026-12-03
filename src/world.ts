@@ -99,7 +99,8 @@ export class Expedition {
       if (!line.slice(1).trim()) return messages.emptyShell;
       return this.runShell(line.slice(1));
     }
-    const [,verb,arg = ""] = /^(\S+)(?:\s+([\s\S]*))?$/.exec(line) ?? [];
+    const command = line.replace(/^look\s+around(?=\s|$)/iu, "look-around");
+    const [,verb,arg = ""] = /^(\S+)(?:\s+([\s\S]*))?$/.exec(command) ?? [];
     switch (verb?.toLowerCase()) {
       case "help": return [...help, ...(this.scene.chest ? [messages.unlockHelp] : [])].join("\n");
       case "quit": this.ended = true; return messages.quit;
@@ -123,7 +124,8 @@ export class Expedition {
       case "look-around": {
         if (!arg) return messages.lookAroundUsage;
         const pattern = /^(["'])([\s\S]*)\1$/u.exec(arg)?.[2] ?? arg;
-        const matches = await this.runShell("command find ./ -name " + quoteShellArgument(pattern));
+        const glob = pattern && !/[*?\[\\]/u.test(pattern) ? `*${pattern}*` : pattern;
+        const matches = await this.runShell("command find ./ -name " + quoteShellArgument(glob));
         return messages.lookAroundIntro + "\n\n" + (matches || messages.lookAroundEmpty);
       }
       default: return messages.unknown;

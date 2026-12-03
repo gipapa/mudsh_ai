@@ -7,7 +7,8 @@ import { focusDescription, lookAroundDescription, messages, sceneForSeed } from 
 export const campaignHelp = [
   "look                 Inspect the room and its objective",
   "gyo / focus          " + focusDescription,
-  "look-around PATTERN  " + lookAroundDescription,
+  "look around PATTERN  " + lookAroundDescription,
+  "look-around PATTERN  Alias for look around PATTERN",
   "go NAME              Enter an exit by name or direction",
   "back / go back       Return to the previous room",
   "read FILE            Read a text object",

@@ -1,10 +1,11 @@
 export const focusDescription = "Look closely at the room and reveal hidden objects (ls -Alh)";
-export const lookAroundDescription = "Search this room and its passages by name (e.g. '*.txt')";
+export const lookAroundDescription = "Search this room and its passages by name (e.g. txt matches *txt*)";
 
 export const help = [
   "look                 Inspect the room, exits and objects",
   "gyo / focus          " + focusDescription,
-  "look-around PATTERN  " + lookAroundDescription,
+  "look around PATTERN  " + lookAroundDescription,
+  "look-around PATTERN  Alias for look around PATTERN",
   "go NAME              Enter an exit by direction or directory",
   "back / go back       Return to the previous room",
   "read FILE            Read an object exactly as written",
@@ -92,7 +93,7 @@ export const messages = {
   focusIntro: "You take a closer look around the room. Here's what you see.",
   lookAroundIntro: "You search this room and the passages beyond it.",
   lookAroundEmpty: "Nothing here matches.",
-  lookAroundUsage: "What are you looking for? Try look-around PATTERN.",
+  lookAroundUsage: "What are you looking for? Try look around PATTERN.",
   unknown: "The sprite is offline. Use a MUD verb (help), or prefix a shell command with !.",
   emptyShell: "Enter a command after !.",
   noBack: "This is your first room.",

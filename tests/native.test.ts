@@ -111,8 +111,11 @@ test("Docker Bash solves all rooms and keeps host files and networking outside t
     'mudsh help | grep -E "^gyo / focus +Look closely.*ls -Alh" >/dev/null',
     'search=$(printf "%s\\n\\n" "You search this room and the passages beyond it." && find ./ -name "*.txt")',
     '[[ $(look-around "*.txt") == "$search" ]]',
+    'touch records/day/pretxt-index',
+    'search=$(printf "%s\\n\\n" "You search this room and the passages beyond it." && find ./ -name "*txt*")',
+    '[[ $(look around txt) == "$search" && $(look-around txt) == "$search" ]]',
     '[[ $(look-around "no-such-object") == *"Nothing here matches." ]]',
-    'mudsh help | grep -E "^look-around PATTERN +Search this room and its passages by name" >/dev/null',
+    'mudsh help | grep -E "^look around PATTERN +Search this room and its passages by name" >/dev/null',
     'if mudsh submit wrong; then exit 8; fi',
     'if mudsh next; then exit 9; fi',
   ];
